@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gnome's Casino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="icon-acorn" viewBox="0 0 24 26">
+    <path class="acorn-cap" d="M4.2 9.6c0-2.7 3.2-4.9 7.8-4.9s7.8 2.2 7.8 4.9c0 1.1-1.3 1.7-2.7 1.7H6.9c-1.4 0-2.7-.6-2.7-1.7z"/>
+    <path class="acorn-body" d="M6.6 11.5h10.8c.5 2.9-.4 6.1-2 8.6-1 1.6-2.2 2.7-3.4 2.7s-2.4-1.1-3.4-2.7c-1.6-2.5-2.5-5.7-2-8.6z"/>
+    <line class="acorn-stem" x1="12" y1="4.7" x2="12" y2="2"/>
+  </symbol>
+  <symbol id="icon-lantern" viewBox="0 0 24 24">
+    <path d="M9 3h6M12 3v3" />
+    <path d="M7 6h10l-1 12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2L7 6z"/>
+    <circle cx="12" cy="12" r="2.4" class="lantern-flame"/>
+  </symbol>
+</svg>
+
+<div class="scene">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 26"><use href="#icon-acorn"/></svg>
+      <h1>Gnome&rsquo;s Casino</h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-log-toggle" aria-label="Open hand log">Log</button>
+      <button class="icon-btn" id="btn-new-game">New game</button>
+    </div>
+  </header>
+
+  <main class="table-wrap">
+    <div class="table" id="table">
+
+      <div class="opponents" id="opponents"><!-- seats rendered by JS --></div>
+
+      <div class="middle">
+        <div class="pot-badge" id="pot-badge">
+          <svg viewBox="0 0 24 26"><use href="#icon-acorn"/></svg>
+          <span id="pot-amount">0</span>
+        </div>
+        <div class="community" id="community"><!-- 5 card slots --></div>
+        <div class="street-label" id="street-label"></div>
+      </div>
+
+      <div class="you-seat" id="you-seat"><!-- rendered by JS --></div>
+
+    </div>
+  </main>
+
+  <footer class="action-bar" id="action-bar">
+    <div class="waiting-strip" id="waiting-strip" hidden>
+      <svg class="pulse-lantern" viewBox="0 0 24 24"><use href="#icon-lantern"/></svg>
+      <span id="waiting-text">Waiting on the table&hellip;</span>
+    </div>
+
+    <div class="deal-strip" id="deal-strip" hidden>
+      <p class="deal-message" id="deal-message"></p>
+      <button class="btn btn-primary btn-large" id="btn-deal">Deal hand</button>
+    </div>
+
+    <div class="controls-strip" id="controls-strip" hidden>
+      <div class="bet-builder" id="bet-builder" hidden>
+        <div class="bet-readout">
+          <svg viewBox="0 0 24 26"><use href="#icon-acorn"/></svg>
+          <span id="bet-amount-readout">0</span>
+        </div>
+        <input type="range" id="bet-slider" min="0" max="0" step="1" value="0">
+        <div class="bet-quick">
+          <button class="chip-btn" data-quick="half">&frac12; pot</button>
+          <button class="chip-btn" data-quick="pot">Pot</button>
+          <button class="chip-btn" data-quick="max">All in</button>
+        </div>
+      </div>
+      <div class="buttons-row" id="buttons-row"><!-- action buttons rendered by JS --></div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- Showdown overlay -->
+<div class="overlay" id="showdown-overlay" hidden>
+  <div class="overlay-card">
+    <p class="overlay-eyebrow">Showdown</p>
+    <p class="overlay-banner" id="showdown-banner"></p>
+    <div class="showdown-hands" id="showdown-hands"></div>
+    <button class="btn btn-primary btn-large" id="btn-next-hand">Next hand</button>
+  </div>
+</div>
+
+<!-- Game over overlay -->
+<div class="overlay" id="gameover-overlay" hidden>
+  <div class="overlay-card">
+    <p class="overlay-eyebrow">The lanterns dim</p>
+    <p class="overlay-banner" id="gameover-banner"></p>
+    <button class="btn btn-primary btn-large" id="btn-restart">New game</button>
+  </div>
+</div>
+
+<!-- Sit down modal (name entry, first load / new game) -->
+<div class="overlay" id="setup-overlay" hidden>
+  <div class="overlay-card">
+    <p class="overlay-eyebrow">Welcome to the grove</p>
+    <p class="overlay-banner">What shall the table call you?</p>
+    <input type="text" id="setup-name" maxlength="16" placeholder="Your name" autocomplete="off">
+    <button class="btn btn-primary btn-large" id="btn-sit-down">Sit down</button>
+  </div>
+</div>
+
+<!-- Log drawer -->
+<aside class="log-drawer" id="log-drawer" aria-hidden="true">
+  <div class="log-drawer-head">
+    <h2>Table talk</h2>
+    <button class="icon-btn" id="btn-log-close" aria-label="Close log">Close</button>
+  </div>
+  <ol class="log-list" id="log-list"></ol>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<!-- Connection error toast -->
+<div class="toast" id="toast" hidden></div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
